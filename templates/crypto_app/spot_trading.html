@@ -1,0 +1,304 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Crypto Exchange Multi-Pairs</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  html, body { height:100%; background:#f5f5f5; color:black; }
+
+  header { display:flex; justify-content:space-between; align-items:center; padding:10px 20px; border-bottom:1px solid rgba(0,0,0,0.1); width:100%; background:white; }
+  .logo { font-size:28px; font-weight:bold; display:flex; align-items:center; }
+  .logo span { color:black; }
+  nav ul { display:flex; list-style:none; flex-wrap:wrap; justify-content:center; }
+  nav ul li { margin:5px 10px; }
+  nav ul li a { color:black; text-decoration:none; font-weight:500; padding:10px 15px; border-radius:8px; transition:all .3s; display:flex; align-items:center; gap:8px; background: rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.3); }
+  nav ul li a:hover, nav ul li a.active { background:skyblue; color:black; transform: translateY(-2px); }
+
+  .container { display:flex; gap:20px; padding:20px; }
+
+  .sidebar { flex:0 0 300px; display:flex; flex-direction:column; gap:20px; background:white; padding:20px; border-radius:10px; }
+  .trade-form-header { font-size:22px; font-weight:bold; margin-bottom:15px; }
+  .trade-form { display:flex; flex-direction:column; gap:10px; }
+  .tabs { display:flex; gap:5px; margin-bottom:5px; }
+  .tab { flex:1; padding:6px 0; text-align:center; cursor:pointer; border-radius:4px; background:#eee; }
+  .tab.selected { background:skyblue; color:black; }
+  .options { display:flex; gap:10px; margin-bottom:10px; }
+  .option-btn { flex:1; text-align:center; padding:6px 0; border-radius:4px; border:1px solid #404060; cursor:pointer; }
+  .option-btn.selected { background:skyblue; color:black; }
+  .btn-primary { background:skyblue; color:black; padding:10px; border:none; border-radius:6px; cursor:pointer; }
+  input[type="number"] { width:100%; padding:6px; border-radius:4px; border:1px solid #ccc; }
+
+  .balance-info { margin-bottom:10px; font-weight:bold; }
+
+  .orders-section { margin-top:20px; }
+  .tab-filter { cursor:pointer; margin-right:10px; padding:4px 8px; border:1px solid #ccc; border-radius:4px; display:inline-block; }
+  .tab-filter.active { background:skyblue; color:black; }
+  .orders-list table { width:100%; border-collapse: collapse; margin-top:10px; }
+  .orders-list th, .orders-list td { padding:6px 12px; text-align:left; }
+  .cancel-btn { background:skyblue; color:black; border:none; border-radius:4px; padding:4px 8px; cursor:pointer; font-size:12px; }
+
+  /* Orderbook split layout */
+  .orderbook { 
+    width:100%; 
+    display:flex; 
+    flex-direction:column; 
+    background:white; 
+    padding:30px; 
+    border-radius:10px; 
+    gap:40px;
+  }
+  .orderbook-title { font-weight:bold; margin-bottom:5px; }
+  .orderbook-table th, .orderbook-table td { padding:4px 4px; font-size:16px; text-align:middle; }
+  .orderbook-buy { color:black; }
+  .orderbook-sell { color:black; }
+
+  .orderbook-section { flex:1; overflow-y:auto; max-height:200px; }
+  #spread { height:30px; display:flex; justify-content:center; align-items:center; font-weight:bold; background:skyblue; border-radius:4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><a href="{% url 'home' %}"><span><b>CryptoX</b></span></a></div>
+  <nav>
+    <ul>
+      <li><a href="{% url 'spot' %}" class="nav-btn"><i class="fas fa-chart-line"></i><b>Spot Trading</b></a></li>
+      <li><a href="#" class="nav-btn"><i class="fas fa-rocket"></i><b>Futures Trading</b></a></li>
+      <li><a href="{% url 'buy-usdt' %}" class="nav-btn"><i class="fab fa-usd"></i><b>Buy USDT</b></a></li>
+      <li><a href="{% url 'our_fee' %}" class="nav-btn"><i class="fas fa-percentage"></i><b>Our Fee</b></a></li>
+      <li><a href="{% url 'wallet' %}" class="nav-btn"><i class="fas fa-wallet"></i><b>Wallet</b></a></li>
+      <li><a href="{% url 'profile' %}" class="nav-btn"><i class="fas fa-user"></i><b>Profile</b></a></li>
+      <li><a href="{% url 'logout' %}"class="nav-btn"><i class="fas fa-sign-out-alt"></i><b>Logout</b></a></li>
+    </ul>
+  </nav>
+</header>
+
+<div class="container">
+  <!-- Sidebar / Trade Form -->
+  <div class="sidebar">
+    <div class="trade-form-header">Select Pair</div>
+
+    <form id="tradeForm" method="POST" action="{% url 'spot' coin %}">
+      {% csrf_token %}
+      <select id="pairSelect" name="coin">
+        <option value="BTC" {% if coin == "BTC" %}selected{% endif %}>BTC/INR</option>
+        <option value="ETH" {% if coin == "ETH" %}selected{% endif %}>ETH/INR</option>
+        <option value="LTC" {% if coin == "LTC" %}selected{% endif %}>LTC/INR</option>
+        <option value="USDT" {% if coin == "USDT" %}selected{% endif %}>USDT/INR</option>
+        <option value="DOGE" {% if coin == "DOGE" %}selected{% endif %}>DOGE/INR</option>
+        <option value="XRP" {% if coin == "XRP" %}selected{% endif %}>XRP/INR</option>
+      </select>
+
+      <div class="balance-info">
+        INR Balance: ₹<span id="userBalance">{{ wallet.inr_balance }}</span><br>
+        <span id="cryptoName">{{ coin }}</span> Balance:
+        <span id="cryptoBalance">
+          {% if coin == "BTC" %}{{ wallet.btc_balance|default:'0' }}
+          {% elif coin == "ETH" %}{{ wallet.eth_balance|default:'0' }}
+          {% elif coin == "LTC" %}{{ wallet.ltc_balance|default:'0' }}
+          {% elif coin == "USDT" %}{{ wallet.usdt_balance|default:'0' }}
+          {% elif coin == "DOGE" %}{{ wallet.doge_balance|default:'0' }}
+          {% elif coin == "XRP" %}{{ wallet.xrp_balance|default:'0' }}
+          {% else %}0
+          {% endif %}
+        </span>
+      </div>
+
+      <div class="trade-form">
+        <div class="tabs">
+          <div class="tab selected" data-action="buy">BUY</div>
+          <div class="tab" data-action="sell">SELL</div>
+        </div>
+
+        <div class="options">
+          <span class="option-btn selected" data-type="limit">LIMIT</span>
+          <span class="option-btn" data-type="market">MARKET</span>
+        </div>
+
+        <div>
+          <label>Price</label>
+          <input type="number" step="0.01" id="priceInput" name="price" value="10401000" />
+        </div>
+
+        <div>
+          <label>Qty</label>
+          <input type="number" step="0.00000001" id="qtyInput" name="quantity" value="0.0001" />
+        </div>
+
+        <input type="hidden" id="sideInput" name="side" value="buy">
+
+        <button class="btn-primary" type="submit" id="tradeButton">BUY</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Right Content -->
+  <div style="flex:1; display:flex; flex-direction:column; gap:20px;">
+
+    <!-- Open Orders / Order History Tabs -->
+    <div class="orders-section">
+      <span class="tab-filter active" data-tab="openOrders">Open Orders</span>
+      <span class="tab-filter" data-tab="orderHistory">Order History</span>
+
+      <div class="orders-list" id="openOrders">
+        <table>
+          <thead>
+            <tr><th>Coin</th><th>Side</th><th>Price</th><th>Qty</th><th>Total</th><th>Time</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {% for order in open_orders %}
+            <tr>
+              <td>{{ order.coin }}</td>
+              <td>{{ order.side }}</td>
+              <td>{{ order.price }}</td>
+              <td>{{ order.quantity }}</td>
+              <td>{{ order.total }}</td>
+              <td>{{ order.created_at|date:"H:i:s" }}</td>
+              <td>
+                {% if order.status == "open" %}
+                <form method="POST" action="{% url 'cancel_order' order.id %}">
+                 {% csrf_token %}
+                  <button type="submit">Cancel</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6">No open orders</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="orders-list" id="orderHistory" style="display:none;">
+        <table>
+          <thead>
+            <tr><th>Side</th><th>Price</th><th>Qty</th><th>Total</th><th>Status</th><th>Time</th></tr>
+          </thead>
+          <tbody>
+            {% for order in order_history %}
+            <tr>
+              <td>{{ order.side }}</td>
+              <td>{{ order.price }}</td>
+              <td>{{ order.quantity }}</td>
+              <td>{{ order.total }}</td>
+              <td>{{ order.status }}</td>
+              <td>{{ order.created_at|date:"H:i:s" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6">No past orders</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="orderbook">
+      <table class="orderbook-table" id="buyOrders">
+        <thead><tr><th>Price</th><th>Side</th><th>Qty</th><th>Total</th></tr></thead>
+           <tbody>
+            {% if buy_orders %}
+            {% for order in buy_orders %}
+              <tr>
+                <td>{{ order.price }}</td>
+                <td>{{ order.side }}</td>
+                <td>{{ order.quantity }}</td>
+                <td>{{ order.total }}</td>
+              </tr>
+            {% endfor %}
+            {% else %}
+            <tr><td colspan="4">No buy orders</td></tr>
+            {% endif %}
+          </tbody>
+      </table>
+
+      <div id="spread">Spread: {{ spread }}%</div>
+
+      <table class="orderbook-table" id="sellOrders">
+        <thead><tr><th>Price</th><th>Side</th><th>Qty</th><th>Total</th></tr></thead>
+          <tbody>
+            {% if sell_orders %}
+            {% for order in sell_orders %}
+              <tr>
+                <td>{{ order.price }}</td>
+                <td>{{ order.side }}</td>
+                <td>{{ order.quantity }}</td>
+                <td>{{ order.total }}</td>
+              </tr>
+            {% endfor %}
+            {% else %}
+            <tr><td colspan="4">No sell orders</td></tr>
+            {% endif %}
+          </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const user = "{{ request.user.username }}"; // ✅ pass it from Django context
+console.log(user);
+// Crypto balances
+const cryptoBalances = {
+    'BTC': parseFloat("{{ wallet.btc_balance|default:'0' }}"),
+    'ETH': parseFloat("{{ wallet.eth_balance|default:'0' }}"),
+    'LTC': parseFloat("{{ wallet.ltc_balance|default:'0' }}"),
+    'USDT': parseFloat("{{ wallet.usdt_balance|default:'0' }}"),
+    'DOGE': parseFloat("{{ wallet.doge_balance|default:'0' }}"),
+    'XRP': parseFloat("{{ wallet.xrp_balance|default:'0' }}")
+};
+
+// Redirect to selected pair (reloads orderbook)
+const pairSelect = document.getElementById('pairSelect');
+pairSelect.addEventListener('change', () => {
+    const coin = pairSelect.value;
+    window.location.href = "/spot/" + coin + "/";  // ✅ go to correct pair URL
+});
+
+// Buy/Sell tab toggle
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('selected'));
+    tab.classList.add('selected');
+
+    const action = tab.dataset.action; // 'buy' or 'sell'
+    document.getElementById('sideInput').value = action;
+
+    const tradeBtn = document.getElementById('tradeButton');
+    tradeBtn.textContent = action.toUpperCase();
+    tradeBtn.style.background = action === 'buy' ? '#2ea17e' : '#ea3a51';
+  });
+});
+
+// Limit/Market toggle
+document.querySelectorAll('.option-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    let input = document.getElementById('orderTypeInput');
+    if(!input){
+      input = document.createElement('input');
+      input.type='hidden'; input.name='order_type'; input.id='orderTypeInput';
+      document.getElementById('tradeForm').appendChild(input);
+    }
+    input.value = btn.dataset.type;
+  });
+});
+
+// Open Orders / History toggle
+document.querySelectorAll('.tab-filter').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('.tab-filter').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    const target=tab.dataset.tab;
+    document.querySelectorAll('.orders-list').forEach(list=>list.style.display='none');
+    document.getElementById(target).style.display='block';
+  });
+});
+</script>
+</body>
+</html>

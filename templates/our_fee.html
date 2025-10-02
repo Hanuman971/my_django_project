@@ -1,0 +1,109 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Our Fee - Crypto Exchange</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+body { font-family:'Segoe UI', sans-serif; background:#f5f5f5; color:#333; margin:0; padding:0; }
+.container { max-width:1200px; margin:auto; padding:20px; }
+
+/* Header */
+header { display:flex; justify-content:space-between; align-items:center; padding:15px 0; border-bottom:1px solid rgba(0,0,0,0.1); background:white; }
+.logo { font-size:28px; font-weight:bold; display:flex; align-items:center; }
+.logo span { color:black; }
+.logo i { margin-right:10px; font-size:32px; }
+nav ul { display:flex; list-style:none; flex-wrap:wrap; justify-content:center; }
+nav ul li { margin:5px 10px; }
+nav ul li a { color:black; text-decoration:none; font-weight:500; padding:10px 15px; border-radius:8px; transition:all .3s; display:flex; align-items:center; gap:8px; background: rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.3); }
+nav ul li a:hover, nav ul li a.active { background:skyblue; color:#1a2a6c; transform: translateY(-2px); }
+
+/* Page Heading */
+h1 { text-align:center; margin:25px 0; }
+
+/* Tables */
+table { width:100%; border-collapse: collapse; margin-bottom:30px; background:white; border-radius:8px; overflow:hidden; }
+th, td { padding:12px; text-align:center; border-bottom:1px solid #ddd; }
+th { background:black; color:white; }
+tr:hover { background:#f0f8ff; }
+
+/* Labels */
+.fee-type { font-weight:bold; color:black; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <header>
+        <div class="logo"><a href="{% url 'home' %}"></i><span><b>CryptoX</b></span></a></div>
+        <nav>
+            <ul>
+                {% if user.is_authenticated %}
+                    <li><a href="{% url 'spot' %}"><i class="fas fa-chart-line"></i> Spot</a></li>
+                    <li><a href="#"><i class="fas fa-rocket"></i> Futures</a></li>
+                    <li><a href="{% url 'buy-usdt' %}"><i class="fab fa-usd"></i> Buy USDT</a></li>
+                    <li><a href="{% url 'wallet' %}"><i class="fas fa-wallet"></i> Wallet</a></li>
+                    <li><a href="{% url 'our_fee' %}"><i class="fas fa-percentage"></i> Our Fee</a></li>
+                    <li><a href="{% url 'profile' %}"><i class="fas fa-user"></i> Profile</a></li>
+                    <li><a href="{% url 'logout' %}"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </header>
+
+    <h1>Our Fee Structure</h1>
+
+    <!-- Spot Trading Fees -->
+    <table>
+        <tr><th colspan="3">Spot Trading Fees</th></tr>
+        <tr><th>Type</th><th>Maker Fee</th><th>Taker Fee</th></tr>
+        <tr><td class="fee-type">BTC/INR</td><td>0.45%</td><td>0.45%</td></tr>
+        <tr><td class="fee-type">ETH/INR</td><td>0.45%</td><td>0.45%</td></tr>
+        <tr><td class="fee-type">USDT/INR</td><td>0.45%</td><td>0.45%</td></tr>
+        <tr><td class="fee-type">LTC/INR</td><td>0.45%</td><td>0.45%</td></tr>
+        <tr><td class="fee-type">DOGE/INR</td><td>0.45%</td><td>0.45%</td></tr>
+        <tr><td class="fee-type">XRP/INR</td><td>0.45%</td><td>0.45%</td></tr>
+    </table>
+
+    <!-- Futures Trading Fees -->
+    <table>
+        <tr><th colspan="3">Futures Trading Fees</th></tr>
+        <tr><th>Type</th><th>Maker Fee</th><th>Taker Fee</th></tr>
+        <tr><td class="fee-type">BTC/USDT</td><td>0.25%</td><td>0.25%</td></tr>
+        <tr><td class="fee-type">ETH/USDT</td><td>0.25%</td><td>0.25%</td></tr>
+        <tr><td class="fee-type">LTC/USDT</td><td>0.25%</td><td>0.25%</td></tr>
+        <tr><td class="fee-type">DOGE/USDT</td><td>0.25%</td><td>0.25%</td></tr>
+        <tr><td class="fee-type">XRP/USDT</td><td>0.25%</td><td>0.25%</td></tr>
+    </table>
+
+    <!-- Deposit Fees -->
+    <table>
+        <tr><th colspan="4">Deposit Fees</th></tr>
+        <tr><th>Currency</th><th>Method</th><th>Fee</th><th>Limits</th></tr>
+        <tr><td class="fee-type">INR</td><td>Bank Transfer</td><td>₹10</td><td>Unlimited</td></tr>
+        <tr><td class="fee-type">BTC</td><td>Bitcoin</td><td>0 BTC</td><td>Unlimited</td></tr>
+        <tr><td class="fee-type">ETH</td><td>ERC-20</td><td>0 ETH</td><td>Unlimited</td></tr>
+        <tr><td class="fee-type">USDT</td><td>BEP-20</td><td>0 USDT</td><td>Unlimited</td></tr>
+        <tr><td class="fee-type">LTC</td><td>Litecoin</td><td>0 LTC</td><td>Unlimited</td></tr>
+        <tr><td class="fee-type">DOGE</td><td>DOGE</td><td>0 DOGE</td><td>Unlimited</td></tr>
+        <tr><td class="fee-type">XRP</td><td>Ripple</td><td>0 XRP</td><td>Unlimited</td></tr>
+    </table>
+
+    <!-- Withdrawal Fees -->
+    <table>
+        <tr><th colspan="4">Withdrawal Fees</th></tr>
+        <tr><th>Currency</th><th>Method</th><th>Fee</th><th>Limits</th></tr>
+        <tr><td class="fee-type">INR</td><td>Bank Transfer</td><td>₹10</td><td>Unlimited</td></tr>
+        <tr><td class="fee-type">BTC</td><td>Bitcoin</td><td>0.0007 BTC</td><td>Unlimited</td></tr>
+        <tr><td class="fee-type">ETH</td><td>ERC-20</td><td>0.007 ETH</td><td>Unlimited</td></tr>
+        <tr><td class="fee-type">USDT</td><td>BEP-20</td><td>4 USDT</td><td>Unlimited</td></tr>
+        <tr><td class="fee-type">LTC</td><td>Litecoin</td><td>0.02 LTC</td><td>Unlimited</td></tr>
+        <tr><td class="fee-type">DOGE</td><td>DOGE</td><td>6 DOGE</td><td>Unlimited</td></tr>
+        <tr><td class="fee-type">XRP</td><td>Ripple</td><td>3 XRP</td><td>Unlimited</td></tr>
+    </table>
+</div>
+
+</body>
+</html>

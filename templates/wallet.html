@@ -1,0 +1,261 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Wallet - Crypto Exchange</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+body { font-family:'Segoe UI', sans-serif; background:#f5f5f5; color:#333; margin:0; padding:0; }
+.container { max-width:1200px; margin:auto; padding:20px; }
+
+/* Header */
+header { display:flex; justify-content:space-between; align-items:center; padding:15px 0; border-bottom:1px solid rgba(0,0,0,0.1); background:white; }
+.logo { font-size:28px; font-weight:bold; display:flex; align-items:center; }
+.logo span { color:black; }
+.logo i { margin-right:10px; font-size:32px; }
+nav ul { display:flex; list-style:none; flex-wrap:wrap; justify-content:center; }
+nav ul li { margin:5px 10px; }
+nav ul li a { color:black; text-decoration:none; font-weight:500; padding:10px 15px; border-radius:8px; transition:all .3s; display:flex; align-items:center; gap:8px; background: rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.3); }
+nav ul li a:hover, nav ul li a.active { background:skyblue; color:#1a2a6c; transform: translateY(-2px); }
+
+/* Page Heading */
+h1 { text-align:center; margin:25px 0; }
+
+/* Tables */
+table { width:100%; border-collapse: collapse; margin-bottom:30px; background:white; border-radius:8px; overflow:hidden; }
+th, td { padding:12px; text-align:center; border-bottom:1px solid #ddd; }
+th { background:black; color:white; }
+tr:hover { background:#f0f8ff; }
+
+/* Buttons */
+.btn { padding:6px 12px; border:none; border-radius:6px; cursor:pointer; }
+.deposit { background:black; color:white; }
+.withdraw { background:black; color:white; }
+
+/* Modals */
+.modal { display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; overflow:auto; background-color:rgba(0,0,0,0.5);}
+.modal-content { background:white; margin:10% auto; padding:20px; border-radius:8px; width:400px; position:relative; }
+.modal-header { font-size:20px; margin-bottom:15px; }
+.modal-close { position:absolute; top:10px; right:15px; font-size:20px; cursor:pointer; }
+.modal input { width:100%; padding:8px; margin:8px 0; border-radius:6px; border:1px solid #ccc; }
+.modal button { width:100%; padding:10px; border:none; border-radius:6px; cursor:pointer; background:skyblue; color:white; margin-top:10px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <header>
+        <div class="logo"><a href="{% url 'home' %}"><span><b>CryptoX</b></span></a></div>
+        <nav>
+            <ul>
+                {% if user.is_authenticated %}
+                    <li><a href="{% url 'spot' %}"><i class="fas fa-chart-line"></i> Spot</a></li>
+                    <li><a href="#"><i class="fas fa-rocket"></i> Futures</a></li>
+                    <li><a href="{% url 'buy-usdt' %}"><i class="fab fa-usd"></i> Buy USDT</a></li>
+                    <li><a href="{% url 'wallet' %}" class="active"><i class="fas fa-wallet"></i> Wallet</a></li>
+                    <li><a href="{% url 'our_fee' %}"><i class="fas fa-percentage"></i> Our Fee</a></li>
+                    <li><a href="{% url 'profile' %}"><i class="fas fa-user"></i> Profile</a></li>
+                    <li><a href="{% url 'logout' %}"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </header>
+
+    <h1>My Wallet</h1>
+
+    <!-- INR Balance -->
+    <table>
+        <tr><th colspan="4">INR Balance</th></tr>
+        <tr>
+            <td>INR</td>
+            <td>{{ wallet.inr_balance }}</td>
+            <td><button class="btn deposit" onclick="openDepositModal()">Deposit</button></td>
+            <td><button class="btn withdraw" onclick="openWithdrawModal()">Withdraw</button></td>
+        </tr>
+    </table>
+
+    <!-- Crypto Balances -->
+    <table>
+        <tr><th>Coin</th><th>Balance</th><th>Deposit</th><th>Withdraw</th></tr>
+        <tr>
+           <td>Bitcoin (BTC)</td>
+           <td>{{ wallet.btc_balance }}</td>
+           <td><button class="btn deposit" onclick="openCryptoDepositModal('BTC')">Deposit</button></td>
+           <td><button class="btn withdraw" onclick="openCryptoWithdrawModal('BTC')">Withdraw</button></td>
+        </tr>
+        <tr><td>Ethereum (ETH)</td><td>{{ wallet.eth_balance }}</td>
+            <td><button class="btn deposit" onclick="openCryptoDepositModal('ETH')">Deposit</button></td>
+            <td><button class="btn withdraw" onclick="openCryptoWithdrawModal('ETH')">Withdraw</button></td>
+        </tr>
+        <tr><td>Litecoin (LTC)</td><td>{{ wallet.ltc_balance }}</td>
+            <td><button class="btn deposit" onclick="openCryptoDepositModal('LTC')">Deposit</button></td>
+            <td><button class="btn withdraw" onclick="openCryptoWithdrawModal('LTC')">Withdraw</button></td>
+        </tr>
+        <tr><td>Tether (USDT)</td><td>{{ wallet.usdt_balance }}</td>
+            <td><button class="btn deposit" onclick="openCryptoDepositModal('USDT')">Deposit</button></td>
+            <td><button class="btn withdraw" onclick="openCryptoWithdrawModal('USDT')">Withdraw</button></td>
+        </tr>
+        <tr><td>DogeCoin (DOGE)</td><td>{{ wallet.doge_balance }}</td>
+            <td><button class="btn deposit" onclick="openCryptoDepositModal('DOGE')">Deposit</button></td>
+            <td><button class="btn withdraw" onclick="openCryptoWithdrawModal('DOGE')">Withdraw</button></td>
+        </tr>
+        <tr><td>Ripple (XRP)</td><td>{{ wallet.xrp_balance }}</td>
+            <td><button class="btn deposit" onclick="openCryptoDepositModal('XRP')">Deposit</button></td>
+            <td><button class="btn withdraw" onclick="openCryptoWithdrawModal('XRP')">Withdraw</button></td>
+        </tr>
+    </table>
+
+    <!-- Transaction History -->
+    <h1>Transaction History</h1>
+
+    <!-- INR History -->
+    <h2>INR Transactions</h2>
+    <table>
+        <tr><th>Type</th><th>Amount</th><th>Transaction ID</th><th>Status</th><th>Date</th></tr>
+        {% for tx in inr_deposits %}
+        <tr>
+            <td>Deposit</td><td>{{ tx.amount }}</td><td>{{ tx.transaction_id }}</td><td>{{ tx.status }}</td><td>{{ tx.created_at }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="5">No INR deposits found</td></tr>{% endfor %}
+        {% for tx in inr_withdraws %}
+        <tr>
+            <td>Withdraw</td><td>{{ tx.amount }}</td><td>-</td><td>{{ tx.status }}</td><td>{{ tx.created_at }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="5">No INR withdrawals found</td></tr>{% endfor %}
+    </table>
+
+    <!-- Crypto History -->
+    <h2>Crypto Transactions</h2>
+    <table>
+        <tr><th>Coin</th><th>Type</th><th>Amount</th><th>Address</th><th>Tx Hash</th><th>Status</th><th>Date</th></tr>
+        {% for tx in crypto_deposits %}
+        <tr>
+            <td>{{ tx.coin }}</td><td>Deposit</td><td>{{ tx.amount }}</td><td>{{ tx.address }}</td><td>{{ tx.transaction_id }}</td><td>{{ tx.status }}</td><td>{{ tx.created_at }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="7">No Crypto deposits found</td></tr>{% endfor %}
+        {% for tx in crypto_withdraws %}
+        <tr>
+            <td>{{ tx.coin }}</td><td>Withdraw</td><td>{{ tx.amount }}</td><td>{{ tx.address }}</td><td>-</td><td>{{ tx.status }}</td><td>{{ tx.created_at }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="7">No Crypto withdrawals found</td></tr>{% endfor %}
+    </table>
+</div>
+
+<!-- Existing Modals (INR + Crypto) -->
+<!-- Deposit Modal -->
+<div id="depositModal" class="modal">
+    <div class="modal-content">
+        <span class="modal-close" onclick="closeDepositModal()">&times;</span>
+        <div class="modal-header">INR Deposit</div>
+        <p><b>Bank Name:</b> {{ admin_bank.bank_name }}</p>
+        <p><b>Account Number:</b> {{ admin_bank.account_number }}</p>
+        <p><b>IFSC Code:</b> {{ admin_bank.ifsc_code }}</p>
+        <form method="POST" action="{% url 'inr_deposit_request' %}">
+            {% csrf_token %}
+            <input type="text" name="transaction_id" placeholder="Transaction ID" required>
+            <input type="number" step="0.01" name="amount" placeholder="Amount" required>
+            <button type="submit">Submit Deposit Request</button>
+        </form>
+    </div>
+</div>
+
+<!-- Withdraw Modal -->
+<div id="withdrawModal" class="modal">
+    <div class="modal-content">
+        <span class="modal-close" onclick="closeWithdrawModal()">&times;</span>
+        <div class="modal-header">INR Withdrawal</div>
+        <form method="POST" action="{% url 'inr_withdraw' %}">
+            {% csrf_token %}
+            <p><b>Available Balance:</b> {{ wallet.inr_balance }} INR</p>
+            <input type="number" step="0.01" name="amount" placeholder="Enter amount to withdraw" max="{{ wallet.inr_balance }}" required>
+            <button type="submit">Submit Withdrawal Request</button>
+        </form>
+    </div>
+</div>
+
+<!-- Crypto Deposit Modal -->
+<div id="cryptoDepositModal" class="modal">
+    <div class="modal-content">
+        <span class="modal-close" onclick="closeCryptoDepositModal()">&times;</span>
+        <div class="modal-header" id="cryptoDepositHeader">Deposit</div>
+        <p><b>Deposit Address:</b> <span id="cryptoDepositAddress"></span></p>
+        <p><b>Network:</b> <span id="cryptoDepositNetwork"></span></p>
+        <form method="POST" id="cryptoDepositForm">{% csrf_token %}
+            <input type="number" step="0.0001" name="amount" placeholder="Amount" required>
+            <input type="text" name="transaction_id" placeholder="Transaction ID / Hash" required>
+            <button type="submit">Submit Deposit</button>
+        </form>
+    </div>
+</div>
+
+<!-- Crypto Withdraw Modal -->
+<div id="cryptoWithdrawModal" class="modal">
+    <div class="modal-content">
+        <span class="modal-close" onclick="closeCryptoWithdrawModal()">&times;</span>
+        <div class="modal-header" id="cryptoWithdrawHeader">Withdraw</div>
+        <form method="POST" id="cryptoWithdrawForm">{% csrf_token %}
+            <p><b>Available Balance:</b> <span id="cryptoWithdrawBalance"></span></p>
+            <input type="text" name="address" placeholder="Enter Address" required>
+            <input type="number" step="0.0001" name="amount" placeholder="Amount" required>
+            <button type="submit">Submit Withdrawal</button>
+        </form>
+    </div>
+</div>
+
+{{ crypto_addresses|json_script:"cryptoAddresses" }}
+
+<script>
+const crypto_addresses = JSON.parse(document.getElementById("cryptoAddresses").textContent);
+</script>
+
+
+<script>
+// INR Deposit/Withdraw
+function openDepositModal(){ document.getElementById('depositModal').style.display='block'; }
+function closeDepositModal(){ document.getElementById('depositModal').style.display='none'; }
+function openWithdrawModal(){ document.getElementById('withdrawModal').style.display='block'; }
+function closeWithdrawModal(){ document.getElementById('withdrawModal').style.display='none'; }
+
+// Crypto Deposit/Withdraw
+
+
+function openCryptoDepositModal(coin) {
+    const address = crypto_addresses[coin].address;
+    const network = crypto_addresses[coin].network;
+
+    document.getElementById("cryptoDepositModal").style.display = "block";
+    document.getElementById("cryptoDepositHeader").innerText = coin + " Deposit";
+    document.getElementById("cryptoDepositAddress").innerText = address;
+    document.getElementById("cryptoDepositNetwork").innerText = network;
+    document.getElementById("cryptoDepositForm").action = `/wallet/crypto/deposit/${coin}/`;
+}
+function closeCryptoDepositModal(){ document.getElementById('cryptoDepositModal').style.display='none'; }
+function openCryptoWithdrawModal(coin){
+    document.getElementById('cryptoWithdrawModal').style.display='block';
+    document.getElementById('cryptoWithdrawHeader').innerText = coin+' Withdrawal';
+    document.getElementById('cryptoWithdrawBalance').innerText = wallet[coin.toLowerCase()+'_balance'];
+    document.getElementById('cryptoWithdrawForm').action = '/'+coin.toLowerCase()+'/withdraw/';
+}
+function closeCryptoWithdrawModal(){ document.getElementById('cryptoWithdrawModal').style.display='none'; }
+
+// Close modal when clicking outside
+window.onclick=function(event){
+    ['depositModal','withdrawModal','cryptoDepositModal','cryptoWithdrawModal'].forEach(id=>{
+        if(event.target==document.getElementById(id)) document.getElementById(id).style.display='none';
+    });
+}
+
+
+const wallet = {
+    btc_balance:'{{ wallet.btc_balance }}',
+    eth_balance:'{{ wallet.eth_balance }}',
+    usdt_balance:'{{ wallet.usdt_balance }}',
+    doge_balance:'{{ wallet.doge_balance }}',
+    ltc_balance:'{{ wallet.ltc_balance }}',
+    xrp_balance:'{{ wallet.xrp_balance }}'
+};
+</script>
+</body>
+</html>

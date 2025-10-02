@@ -1,0 +1,196 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Buy USDT - CryptoX</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+body {
+    font-family:'Segoe UI', sans-serif;
+    background:#f5f5f5; color:#333;
+    margin:0; padding:0;
+}
+header {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:15px 20px; background:white; border-bottom:1px solid rgba(0,0,0,0.1);
+}
+.logo { font-size:28px; font-weight:bold; display:flex; align-items:center; }
+.logo span { color:black; }
+nav ul { display:flex; gap:10px; list-style:none; margin:0; padding:0; }
+.nav-link {
+    display:flex; align-items:center; gap:5px; padding:8px 12px; border-radius:8px;
+    text-decoration:none; font-weight:500; color:black; transition: all 0.3s ease;
+    border:1px solid rgba(0,0,0,0.1); background: rgba(255,255,255,0.15);
+}
+.nav-link:hover, .nav-link.active { background: skyblue; color:#1a2a6c; transform: translateY(-2px); }
+
+/* Page container */
+.container {
+    max-width: 900px; margin:40px auto; padding:20px;
+    background:white; border-radius:10px; box-shadow:0 0 10px rgba(0,0,0,0.1);
+}
+h1 { text-align:center; margin-bottom:25px; }
+
+/* Two-column layout */
+.flex-box {
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:30px;
+}
+.bank-info, .buy-form {
+    padding:20px; border-radius:10px;
+    background:#f9f9f9; border:1px solid #ddd;
+}
+.bank-info h3, .buy-form h3 {
+    margin-top:0; margin-bottom:15px;
+    color:#107dc2;
+}
+
+/* Inputs and buttons */
+label { display:block; margin:10px 0 5px; font-weight:500; }
+input {
+    width:100%; padding:10px; margin-bottom:15px;
+    border-radius:6px; border:1px solid #ccc; font-size:15px;
+}
+input[readonly] { background:#eee; }
+button {
+    width:100%; padding:12px; border:none;
+    border-radius:6px; background:#107dc2;
+    color:white; font-size:16px; cursor:pointer;
+    font-weight:600; transition:0.3s;
+}
+button:hover { background:#0b5a8f; }
+
+/* Price highlight */
+.price-box {
+    margin-bottom:15px; padding:10px;
+    background:#e6f3ff; border-left:4px solid #107dc2;
+    font-weight:bold; font-size:16px;
+}
+</style>
+</head>
+<body>
+
+<!-- Header with navigation -->
+<header>
+    <div class="logo"><a href="{% url 'home' %}"><span><b>CryptoX</b></span></a></div>
+    <nav>
+        <ul>
+            {% if user.is_authenticated %}
+                <li><a href="{% url 'spot' %}" class="nav-link"><i class="fas fa-chart-line"></i> Spot</a></li>
+                <li><a href="#" class="nav-link"><i class="fas fa-rocket"></i> Futures</a></li>
+                <li><a href="{% url 'buy-usdt' %}" class="nav-link active"><i class="fab fa-usd"></i> Buy USDT</a></li>
+                <li><a href="{% url 'wallet' %}" class="nav-link"><i class="fas fa-wallet"></i> Wallet</a></li>
+                <li><a href="{% url 'our_fee' %}" class="nav-link"><i class="fas fa-percentage"></i> Our Fee</a></li>
+                <li><a href="{% url 'profile' %}" class="nav-link"><i class="fas fa-user"></i> Profile</a></li>
+                <li><a href="{% url 'logout' %}" class="nav-link"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+</header>
+
+<div class="container">
+    <h1>Buy USDT</h1>
+    <div class="flex-box">
+
+        <!-- Left: Bank details -->
+        <div class="bank-info">
+            <h3>Bank Transfer Details</h3>
+            {% if admin_bank %}
+                <p><b>Bank Name:</b> {{ admin_bank.bank_name }}</p>
+                <p><b>Account Holder:</b> {{ admin_bank.account_holder_name }}</p>
+                <p><b>Account Number:</b> {{ admin_bank.account_number }}</p>
+                <p><b>IFSC Code:</b> {{ admin_bank.ifsc_code }}</p>
+            {% else %}
+                <p>No bank details set by admin.</p>
+            {% endif %}
+        </div>
+
+        <!-- Right: Buy form -->
+        <div class="buy-form">
+            <h3>Submit Buy Request</h3>
+
+            <div class="price-box">
+                Current USDT Price: ₹{{ usdt_price }}
+                <br>
+                Your INR Balance: ₹{{ wallet.spot_inr_balance|default:0 }}
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+                <label>Enter INR Amount:</label>
+                <input type="number" id="inrAmount" name="amount_inr" placeholder="Enter amount in INR" required>
+
+                <label>You will get (USDT):</label>
+                <input type="text" id="usdtAmount" name="usdt_amount" readonly>
+
+                <label>Transaction ID:</label>
+                <input type="text" name="transaction_id" placeholder="Enter transaction ID" required>
+
+                <button type="submit">Submit Buy Request</button>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- Add this below the buy form -->
+<div class="transaction-history" style="margin-top:40px;">
+    <h3>Your Buy Requests</h3>
+    {% if buy_requests %}
+    <table style="width:100%; border-collapse:collapse; margin-top:15px;">
+        <thead>
+            <tr style="background:#107dc2; color:white;">
+                <th style="padding:10px; text-align:left;">Date</th>
+                <th style="padding:10px; text-align:right;">INR Amount</th>
+                <th style="padding:10px; text-align:right;">USDT</th>
+                <th style="padding:10px; text-align:center;">Transaction ID</th>
+                <th style="padding:10px; text-align:center;">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for req in buy_requests %}
+            <tr style="border-bottom:1px solid #ddd;">
+                <td style="padding:10px;">{{ req.created_at|date:"Y-m-d H:i" }}</td>
+                <td style="padding:10px; text-align:right;">₹{{ req.amount_inr }}</td>
+                <td style="padding:10px; text-align:right;">{{ req.usdt_amount }}</td>
+                <td style="padding:10px; text-align:center;">{{ req.transaction_id }}</td>
+                <td style="padding:10px; text-align:center;">
+                    {% if req.status == "pending" %}
+                        <span style="color:orange; font-weight:bold;">Pending</span>
+                    {% elif req.status == "approved" %}
+                        <span style="color:green; font-weight:bold;">Approved</span>
+                    {% elif req.status == "rejected" %}
+                        <span style="color:red; font-weight:bold;">Rejected</span>
+                    {% else %}
+                        <span>{{ req.status }}</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <p style="margin-top:10px;">No buy requests yet.</p>
+    {% endif %}
+</div>
+
+
+
+
+<!-- Script for live calculation -->
+{{ usdt_price|json_script:"usdt-price-data" }}
+<script>
+const usdtPrice = JSON.parse(document.getElementById("usdt-price-data").textContent);
+document.getElementById("inrAmount").addEventListener("input", function() {
+    const inrAmount = parseFloat(this.value);
+    if (usdtPrice > 0 && inrAmount > 0) {
+        const usdtAmount = inrAmount / usdtPrice;
+        document.getElementById("usdtAmount").value = usdtAmount.toFixed(2);
+    } else {
+        document.getElementById("usdtAmount").value = "";
+    }
+});
+</script>
+
+</body>
+</html>
